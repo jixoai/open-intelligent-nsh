@@ -202,6 +202,8 @@ solid-glass 材质配方（与 Keel 相同）：
 node scripts/screenshots.mjs                # 23 张截图到 docs/screenshots/
 ```
 
+每个 section 渲染默认态，以及该控件有意义的其他状态；不是每个条目都有五种状态（静态 Timeline 没有 loading，Color Picker 没有 empty）。状态矩阵在 `src/demo/sections-*.tsx`。
+
 我逐张看过截图并修了图里暴露的问题：对话框居中与背景、嵌套 trigger 点击、combobox 图标/清空位置、日历星期/月表头、radio 布局、blocked 文案溢出、卡片异常增高。
 
 | 截图 | 证明什么 |

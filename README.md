@@ -202,6 +202,8 @@ All screenshots are real renders of the **packaged** web build, not mockups.
 node scripts/screenshots.mjs                # 23 screenshots into docs/screenshots/
 ```
 
+Each section renders the default plus the states that are meaningful for that control; not every entry exposes all five (a static Timeline has no loading state, a Color Picker has no empty state). The state matrix lives in `src/demo/sections-*.tsx`.
+
 I inspected the images one by one and fixed what they showed: dialog centering and backdrop, nested trigger presses, combobox icon/clear placement, calendar weekday/month headers, radio layout, blocked-entry text wrapping, and card growth.
 
 | Screenshot | What it proves |
