@@ -1,0 +1,18 @@
+{
+  "name": "open-intelligent-nsh",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Open Intelligent UI components ported to NSH, in the solid-glass visual language.",
+  "license": "MIT",
+  "scripts": {
+    "check": "nsh check",
+    "test": "nsh test",
+    "package:web": "nsh package --target web -o dist/web",
+    "screenshots": "node scripts/screenshots.mjs",
+    "evidence": "npm run package:web && npm run screenshots"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.55.0"
+  }
+}
