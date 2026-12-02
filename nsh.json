@@ -1,0 +1,11 @@
+{
+  "name": "Open Intelligent NSH",
+  "id": "dev.nsh.openintelligent",
+  "version": "0.1.0",
+  "build": 1,
+  "appearance": "dark",
+  "theme": "theme.json",
+  "web": {
+    "base": "/"
+  }
+}
