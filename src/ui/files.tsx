@@ -199,7 +199,13 @@ export function FileInput(props: FileInputProps) {
     const rejected: FileInputRejection[] = [];
     for (const candidate of candidates) {
       const reasons = reasonFor(candidate, base.length + accepted.length);
-      const custom = props.validate?.(candidate, [...base, ...accepted]);
+      let custom: string | null | undefined;
+      try {
+        custom = props.validate?.(candidate, [...base, ...accepted]);
+      } catch (cause) {
+        // A throwing validator is a rejection, never an unhandled promise.
+        custom = messageOf(cause) || "validation-failed";
+      }
       if (custom) reasons.push(custom);
       if (reasons.length > 0) {
         rejected.push({ name: candidate.name, size: candidate.size, type: candidate.type, reasons });
@@ -208,8 +214,10 @@ export function FileInput(props: FileInputProps) {
       }
     }
     // Without `multiple` a new file replaces the current one (the source's rule).
+    // A cancelled/rejected pick accepts nothing and must leave the current file
+    // untouched.
     const next = multiple() ? [...base, ...accepted] : accepted.slice(0, 1);
-    if (next.length > 0 || base.length === 0) commit(next);
+    if (accepted.length > 0) commit(next);
     rejections.set(rejected);
     if (source !== "drop") error.set(null);
   };

@@ -1,5 +1,6 @@
 import { expect, open, test } from "nsh/test";
 import { droppedFileSize } from "./src/ui/file-size";
+import { flipCrop } from "./src/ui/cropper";
 
 const fileInputSection = "Files & preferences";
 
@@ -145,4 +146,34 @@ test("reduce motion keeps a stable accessible name", async () => {
   await app.press(fileInputSection);
   await app.waitFor("role:switch[Reduce motion]");
   expect(app.accessibility("role:switch[Reduce motion]")).not.toBeNull();
+});
+
+test("flip mirrors the display axis that matches the image-space flip", () => {
+  const crop = { x: 84, y: 96, width: 243, height: 432 };
+  const natural = { width: 768, height: 432 };
+  // No rotation: a horizontal flip mirrors x.
+  const unrotated = flipCrop(crop, natural, 0, true);
+  expect(unrotated.x).toBe(768 - 84 - 243);
+  expect(unrotated.y).toBe(96);
+  // 90°: the display is 432×768 and a horizontal image-space flip mirrors y.
+  const rotated = flipCrop(crop, natural, 90, true);
+  expect(rotated.x).toBe(84);
+  expect(rotated.y).toBe(768 - 96 - 432);
+  const rotatedVertical = flipCrop(crop, natural, 90, false);
+  expect(rotatedVertical.x).toBe(432 - 84 - 243);
+  expect(rotatedVertical.y).toBe(96);
+});
+
+test("cancelling or rejecting a pick keeps the current attachment", async () => {
+  const app = await open("./App.tsx");
+  await app.press(fileInputSection);
+  await app.waitFor("vendor-contract.pdf");
+  app.onPick(() => []);
+  await app.press("Browse files");
+  expect(app.shows("vendor-contract.pdf")).toBe(true);
+  app.onPick(() => [
+    { name: "malware.exe", type: "application/x-msdownload", data: new Uint8Array([1, 2, 3]) },
+  ]);
+  await app.press("Browse files");
+  expect(app.shows("vendor-contract.pdf")).toBe(true);
 });

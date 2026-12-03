@@ -232,9 +232,16 @@ function rotateCrop(
   };
 }
 
-function flipCrop(crop: ResolvedCrop, natural: PixelSize, rotation: ImageCropRotation, horizontal: boolean): ResolvedCrop {
+/** Mirror the crop selection when the image is flipped.
+ *
+ * The flip is applied in image space (the canvas/preview transform), but the
+ * crop lives in display space. At 90/270 a horizontal image-space flip renders
+ * as a vertical display flip, and vice versa; mirroring the wrong axis makes
+ * the selection jump to unrelated pixels. */
+export function flipCrop(crop: ResolvedCrop, natural: PixelSize, rotation: ImageCropRotation, horizontal: boolean): ResolvedCrop {
   const display = displaySize(natural, rotation);
-  return horizontal
+  const mirrorX = horizontal ? rotation % 180 === 0 : rotation % 180 === 90;
+  return mirrorX
     ? { ...crop, x: display.width - crop.x - crop.width }
     : { ...crop, y: display.height - crop.y - crop.height };
 }
