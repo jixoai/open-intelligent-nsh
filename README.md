@@ -197,7 +197,7 @@ All screenshots are real renders of the **packaged** web build, not mockups.
 
 ```bash
 ./scripts/nsh-with-rustup.sh check          # 0 errors
-./scripts/nsh-with-rustup.sh test           # 15 component tests, 15 passed
+./scripts/nsh-with-rustup.sh test           # 17 component tests, 17 passed
 ./scripts/nsh-with-rustup.sh package --target web -o dist/web
 (cd "dist/web/Open Intelligent NSH" && python3 -m http.server 13691 --bind 127.0.0.1)
 node scripts/screenshots.mjs                # 27 screenshots into docs/screenshots/
