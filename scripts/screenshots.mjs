@@ -129,11 +129,35 @@ await shot("21-files");
 await page.getByRole("button", { name: "Crop image", exact: true }).click();
 await page.waitForTimeout(1400);
 await shot("21b-cropper-result");
+await page.getByRole("button", { name: "Rotate image 90 degrees", exact: true }).click();
+await page.getByRole("button", { name: "Flip image horizontally", exact: true }).click();
+await page.waitForTimeout(400);
+await page.getByRole("button", { name: "Crop image", exact: true }).click();
+await page.waitForTimeout(3000);
+await shot("21d-cropper-rotate-flip");
 await page.getByRole("button", { name: "Grid", exact: true }).first().click();
 await page.getByRole("button", { name: "Compact", exact: true }).first().click();
 await page.waitForTimeout(400);
 await wheel(620);
 await shot("21c-preferences-grid");
+
+// The small FileInput caps at 1 KB. Dispatch a real browser drop with a 4 KB
+// File so the regression proves the bytes, not the reported size, are used.
+const smallDrop = page.getByRole("button", { name: "Small file drop area. Drop one image up to 1 KB." });
+await smallDrop.evaluate((el) => {
+  const data = new DataTransfer();
+  data.items.add(new File([new Uint8Array(4096)], "web-drop.png", { type: "image/png" }));
+  el.dispatchEvent(new DragEvent("dragenter", { bubbles: true, cancelable: true, dataTransfer: data }));
+  el.dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: data }));
+  el.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: data }));
+});
+await page.waitForTimeout(700);
+if ((await page.getByText("web-drop.png: too-large", { exact: true }).count()) === 0) {
+  throw new Error("web drop did not reject the 4 KB file against the 1 KB cap");
+}
+await smallDrop.scrollIntoViewIfNeeded();
+await page.waitForTimeout(300);
+await shot("21e-web-drop-reject");
 
 // 10. Narrow viewport (responsive shell).
 await page.setViewportSize({ width: 900, height: 1000 });

@@ -1,4 +1,4 @@
-import { Image, signal, Text, View } from "nsh";
+import { cleanup, Image, signal, Text, View } from "nsh";
 import {
   Button,
   cropImage,
@@ -54,6 +54,11 @@ export function FilesSection() {
   const preview = signal<string | null>(null);
   const encoding = signal(false);
   const encodeError = signal<string | null>(null);
+
+  cleanup(() => {
+    const url = preview();
+    if (url !== null) URL.revokeObjectURL(url);
+  });
 
   const saveCrop = async () => {
     const current = crop();
@@ -123,7 +128,7 @@ export function FilesSection() {
                 }}
               >
                 {preview() !== null ? (
-                  <Image src={preview() as string} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                  <Image src={preview() as string} style={{ width: "100%", height: "100%", objectFit: "contain" }} />
                 ) : (
                   <View style={{ alignItems: "center", gap: space.xs, padding: space.sm }}>
                     <Icon name="crop" size={18} tint={color.mutedForeground} />
@@ -183,6 +188,17 @@ export function FilesSection() {
               {files().length} / 5 files · {formatFileSize(files().reduce((total, entry) => total + entry.size, 0))} total
             </Text>
           </View>
+          <View style={{ height: 1, backgroundColor: color.border, marginVertical: space.xs }} />
+          <FileInput
+            label="Small attachment"
+            multiple={false}
+            maxSize={1024}
+            accept="image/*"
+            allowPaste={false}
+            browseLabel="Browse small attachment"
+            dropLabel="Small file drop area. Drop one image up to 1 KB."
+            description="A 1 KB cap makes the size rejection visible."
+          />
         </DemoCard>
 
         <DemoCard
@@ -191,6 +207,7 @@ export function FilesSection() {
           description="The source's JS controller is now a real panel: appearance applies at once, and the record survives relaunches in NSH Storage."
         >
           <Preferences
+            defaultValue={{ appearance: "dark", view: "list", density: "comfortable", reduceMotion: false }}
             onChange={() => {
               // The panel already persisted the record; an app may mirror it
               // into its own signals here.

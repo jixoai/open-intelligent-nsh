@@ -22,7 +22,7 @@ export interface PreferencesValue {
 }
 
 export const defaultPreferences: PreferencesValue = {
-  appearance: "dark",
+  appearance: "system",
   view: "list",
   density: "comfortable",
   reduceMotion: false,
@@ -245,7 +245,8 @@ export function Preferences(props: PreferencesProps) {
           <Switch
             checked={preference().reduceMotion}
             disabled={props.disabled}
-            label={preference().reduceMotion ? "Animation is reduced" : "Full animation"}
+            accessibilityLabel="Reduce motion"
+            label={preference().reduceMotion ? "Reduced" : "Full"}
             onChange={(checked) => update({ reduceMotion: checked })}
           />
         </View>

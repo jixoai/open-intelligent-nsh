@@ -357,9 +357,12 @@ export async function cropImage(src: string, crop: ImageCrop, options: CropImage
   if (rotation !== 0 || flipX || flipY) {
     const canvas = new OffscreenCanvas(Math.round(display.width), Math.round(display.height));
     const context = canvas.getContext("2d");
+    // Match the preview's CSS individual-property order (translate, rotate,
+    // scale): the flip happens in image space, then the quarter turn. The
+    // crop rectangle is already in the resulting display space.
     context.translate(display.width / 2, display.height / 2);
-    context.scale(flipX ? -1 : 1, flipY ? -1 : 1);
     context.rotate((rotation * Math.PI) / 180);
+    context.scale(flipX ? -1 : 1, flipY ? -1 : 1);
     context.translate(-natural.width / 2, -natural.height / 2);
     context.drawImage(src, 0, 0);
     const blob = await canvas.convertToBlob({ type: "image/png", scale: 1 });
@@ -508,11 +511,14 @@ export function ImageCropper(props: ImageCropperProps) {
     crop: ResolvedCrop;
   } | null = null;
 
-  const begin = (kind: "move" | "resize" | "frame", event: { pageX: number; pageY: number }, handle?: ImageCropHandle) => {
+  const begin = (kind: "move" | "resize" | "frame", event: { pageX: number; pageY: number }, handle?: ImageCropHandle): boolean => {
     const rect = shown();
-    if (rect === null || props.disabled) return;
+    if (rect === null || props.disabled) return false;
     drag = { kind, handle, startX: event.pageX, startY: event.pageY, crop: rect };
     dragging.set(true);
+    // NSH keeps the responder only when the grant returns true; without it a
+    // parent Scroll can take the gesture mid-drag.
+    return true;
   };
 
   const moveDrag = (event: { pageX: number; pageY: number }) => {
@@ -550,7 +556,9 @@ export function ImageCropper(props: ImageCropperProps) {
     const from = rotation();
     const to = normaliseRotation(from + direction * 90);
     rotation.set(to);
-    applyDiscrete(rotateCrop(rect, size, from, to));
+    applyDiscrete(
+      clampCrop(rotateCrop(rect, size, from, to), size, to, minWidth(), minHeight(), props.aspectRatio),
+    );
   };
 
   const setFlip = (horizontal: boolean) => {
@@ -559,7 +567,9 @@ export function ImageCropper(props: ImageCropperProps) {
     if (size === null || rect === null || props.disabled) return;
     if (horizontal) flipX.set(!flipX());
     else flipY.set(!flipY());
-    applyDiscrete(flipCrop(rect, size, rotation(), horizontal));
+    applyDiscrete(
+      clampCrop(flipCrop(rect, size, rotation(), horizontal), size, rotation(), minWidth(), minHeight(), props.aspectRatio),
+    );
   };
 
   const currentZoom = (): number => {
@@ -587,7 +597,7 @@ export function ImageCropper(props: ImageCropperProps) {
       minHeight(),
       props.aspectRatio,
     );
-    publish(next);
+    applyDiscrete(next);
   };
 
   const reset = () => {
@@ -641,6 +651,26 @@ export function ImageCropper(props: ImageCropperProps) {
     }
   };
 
+  const onHandleKeyDown = (position: ImageCropHandle, event: { key: string; modifiers: { shift: boolean } }) => {
+    const size = natural();
+    const rect = shown();
+    if (size === null || rect === null || props.disabled) return;
+    const step = event.modifiers.shift ? 10 : 1;
+    const dx = event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0;
+    const dy = event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0;
+    if (dx === 0 && dy === 0) return;
+    applyDiscrete(
+      clampCrop(
+        resizeCrop(rect, position, dx, dy, size, rotation(), minWidth(), minHeight(), props.aspectRatio),
+        size,
+        rotation(),
+        minWidth(),
+        minHeight(),
+        props.aspectRatio,
+      ),
+    );
+  };
+
   // Load the decoded size; <Image onLoad> is the fallback when getSize is not
   // available for a source. A failed load leaves the error state visible.
   const load = (src: string) => {
@@ -663,6 +693,9 @@ export function ImageCropper(props: ImageCropperProps) {
         natural.set(size);
       })
       .catch((cause: unknown) => {
+        // The element's own onLoad may have won the race; only a still
+        // sizeless image is an error.
+        if (natural() !== null) return;
         error.set(cause instanceof Error ? cause.message : String(cause));
         props.onError?.(error() ?? "The image could not be loaded.");
       });
@@ -690,7 +723,11 @@ export function ImageCropper(props: ImageCropperProps) {
   // the source's four-fifths crop. A controlled crop never needs this.
   effect(() => {
     const size = natural();
-    const view = effectiveViewport();
+    const measured = viewport();
+    // Frame mode's selection is the viewport's shape, so wait for the real
+    // layout there instead of initializing against the headless fallback.
+    if (mode() === "frame" && (measured.width <= 0 || measured.height <= 0)) return;
+    const view = measured.width > 0 && measured.height > 0 ? measured : effectiveViewport();
     if (props.crop !== undefined || internal() !== null) return;
     if (size === null || view.width <= 0 || view.height <= 0) return;
     const fallback = props.defaultCrop;
@@ -785,12 +822,17 @@ export function ImageCropper(props: ImageCropperProps) {
         onResponderMove={(event) => moveDrag(event)}
         onResponderRelease={endDrag}
         onResponderTerminate={endDrag}
-        onWheel={(event) => {
-          if (mode() === "frame" && !props.disabled) setZoom(currentZoom() * Math.exp(-event.delta.y * 0.002));
-        }}
-        onPinch={(event) => {
-          if (mode() === "frame" && !props.disabled) setZoom(currentZoom() * (1 + event.delta));
-        }}
+        onResponderTerminationRequest={() => false}
+        onWheel={mode() === "frame"
+          ? (event) => {
+              if (!props.disabled) setZoom(currentZoom() * Math.exp(-event.delta.y * 0.002));
+            }
+          : undefined}
+        onPinch={mode() === "frame"
+          ? (event) => {
+              if (!props.disabled) setZoom(currentZoom() * (1 + event.delta));
+            }
+          : undefined}
         accessibilityLabel={props.label ?? "Image crop viewport"}
         style={{
           height: props.height ?? (props.viewportAspectRatio !== undefined ? undefined : 320),
@@ -806,11 +848,29 @@ export function ImageCropper(props: ImageCropperProps) {
           cursor: mode() === "frame" ? "grab" : "default",
         }}
       >
+        {natural() === null ? (
+          <Image
+            src={props.src}
+            onLoad={(event: { size: PixelSize }) => {
+              natural.set(event.size);
+              error.set(null);
+            }}
+            onError={(event: { message: string }) => {
+              error.set(event.message);
+              props.onError?.(event.message);
+            }}
+            style={{ position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }}
+          />
+        ) : null}
+
         {natural() !== null && image() !== null ? (
           <Image
             src={props.src}
             onLoad={(event: { size: PixelSize }) => {
               natural.set(event.size);
+              // getSize can fail on engines without image decoding; a
+              // successful element load is the live fallback.
+              error.set(null);
             }}
             onError={(event: { message: string }) => {
               error.set(event.message);
@@ -848,6 +908,7 @@ export function ImageCropper(props: ImageCropperProps) {
               onResponderMove={(event) => moveDrag(event)}
               onResponderRelease={endDrag}
               onResponderTerminate={endDrag}
+              onResponderTerminationRequest={() => false}
               style={{
                 position: "absolute",
                 left: selection()!.left,
@@ -865,23 +926,26 @@ export function ImageCropper(props: ImageCropperProps) {
               <View style={{ pointerEvents: "none", position: "absolute", left: "66.66%", top: 0, bottom: 0, width: 1, backgroundColor: alpha(color.primary, 0.4) }} />
               <View style={{ pointerEvents: "none", position: "absolute", top: "33.33%", left: 0, right: 0, height: 1, backgroundColor: alpha(color.primary, 0.4) }} />
               <View style={{ pointerEvents: "none", position: "absolute", top: "66.66%", left: 0, right: 0, height: 1, backgroundColor: alpha(color.primary, 0.4) }} />
+              {mode() === "box"
+                ? handlePositions.map((position) => (
+                    <View
+                      role="adjustable"
+                      focusable={!props.disabled}
+                      accessibilityLabel={`Resize crop ${position}`}
+                      accessibilityValue={{ text: cropText() }}
+                      onKeyDown={(event) => onHandleKeyDown(position, event)}
+                      onPress={() => {}}
+                      onStartShouldSetResponder={() => !props.disabled && mode() === "box"}
+                      onResponderGrant={(event) => begin("resize", event, position)}
+                      onResponderMove={(event) => moveDrag(event)}
+                      onResponderRelease={endDrag}
+                      onResponderTerminate={endDrag}
+                      onResponderTerminationRequest={() => false}
+                      style={handleStyle(position)}
+                    />
+                  ))
+                : null}
             </View>
-            {mode() === "box"
-              ? handlePositions.map((position) => (
-                  <View
-                    role="adjustable"
-                    focusable={!props.disabled}
-                    accessibilityLabel={`Resize crop ${position}`}
-                    accessibilityValue={{ text: cropText() }}
-                    onStartShouldSetResponder={() => !props.disabled && mode() === "box"}
-                    onResponderGrant={(event) => begin("resize", event, position)}
-                    onResponderMove={(event) => moveDrag(event)}
-                    onResponderRelease={endDrag}
-                    onResponderTerminate={endDrag}
-                    style={handleStyle(position)}
-                  />
-                ))
-              : null}
           </>
         ) : null}
 
