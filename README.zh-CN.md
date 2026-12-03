@@ -197,7 +197,7 @@ solid-glass 材质配方（与 Keel 相同）：
 
 ```bash
 ./scripts/nsh-with-rustup.sh check          # 0 错误
-./scripts/nsh-with-rustup.sh test           # 15 个组件测试，15 通过
+./scripts/nsh-with-rustup.sh test           # 17 个组件测试，17 通过
 ./scripts/nsh-with-rustup.sh package --target web -o dist/web
 (cd "dist/web/Open Intelligent NSH" && python3 -m http.server 13691 --bind 127.0.0.1)
 node scripts/screenshots.mjs                # 27 张截图到 docs/screenshots/
