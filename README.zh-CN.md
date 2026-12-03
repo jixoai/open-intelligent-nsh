@@ -4,7 +4,7 @@
 
 **把 Open Intelligent UI 的组件清单移植到 [NSH](https://nsh.dev)，用原生 TSX 与 solid-glass 视觉语言重新实现。**
 
-NSH 0.8 · 源清单 55/55 已处理 · 52 个已移植 · 3 个 blocked 并给出替代方案 · MIT
+NSH 0.8 · 源清单 55/55 已处理 · 55 个已移植 · 0 个 blocked · MIT
 
 这个仓库既是 NSH 应用，也是组件库：
 
@@ -86,8 +86,9 @@ import { Button, Card, CardHeader, Input, Select, Tabs, Toast } from "./src/ui";
 
 状态说明：
 
-- **ported** — 条目核心行为与视觉状态已实现；scope 列说明哪些子部件交给 `nsh/base` 或做了简化。
-- **blocked** — 以今天公开的 NSH API 无法忠实移植；记录确切限制与 NSH 原生替代，演示里展示替代形态。
+- **ported** — 条目核心行为与视觉状态已实现；scope 列说明哪些子部件交给 `nsh/base`、平台或宿主。
+
+55 条全部已移植。只有两处明确的平台交接：桌面拖放可能只给路径不给字节（`FileInput.onReadPath`）；像素编码需要离屏画布（宿主没有时 `cropImage` 以 `ERR_FEATURE_UNAVAILABLE_ON_PLATFORM` 拒绝，但裁剪框仍然可用）。这两处都不是 blocked 条目。
 
 ### UI SDK 55 条
 
@@ -110,9 +111,9 @@ import { Button, Card, CardHeader, Input, Select, Tabs, Toast } from "./src/ui";
 | 15 | Dialog | ported | `Dialog` | 居中模态、模糊背景、Esc/背景关闭。 |
 | 16 | Drawer | ported | `Drawer` | 底部/侧边 sheet、grabber、footer；无 detents。 |
 | 17 | Field | ported | `Field`、`FieldLabel`、`FieldDescription`、`FieldError`、`FieldSet`、`FieldGroup` | 标签/说明/错误/set/group。 |
-| 18 | File Input | **blocked** | — | `nsh/base` 无跨平台选择器/拖放组件。替代：宿主 picker + 库内玻璃文件行。 |
+| 18 | File Input | ported | `FileInput` | 原生选择器、拖放、剪贴板粘贴；accept/大小/数量校验、可移除玻璃文件行。桌面路径经 `onReadPath` 解析；上传/表单提交由应用负责。 |
 | 19 | Hover Card | ported | `HoverCard` | 悬停与键盘预览、原生定位。 |
-| 20 | Image Cropper | **blocked** | — | 无公开图像解码/裁剪 API；webview 被约束排除。替代：纯 transform 的 `CropFrame` + 宿主/Rust 裁剪。 |
+| 20 | Image Cropper | ported | `ImageCropper`、`cropImage` | box/frame 两种模式、可拖选择框 + 8 个手柄、缩放/旋转/翻转、键盘；`cropImage` 用 OffscreenCanvas 输出真实像素；没有离屏画布的宿主仍可拿到裁剪矩形。 |
 | 21 | Input | ported | `Input`、`InputGroup`、`InputClear` | 尺寸、清空组、invalid/disabled；原生输入/IME。 |
 | 22 | Label | ported | `Label` | 控件的可访问命名。 |
 | 23 | Listbox | ported | `Listbox` | 常驻单选列表与选中行。 |
@@ -125,7 +126,7 @@ import { Button, Card, CardHeader, Input, Select, Tabs, Toast } from "./src/ui";
 | 30 | Pagination | ported | `Pagination` | 省略号、前后、两端禁用、当前页。 |
 | 31 | Password Input | ported | `PasswordInput` | 显示/隐藏、invalid、disabled。 |
 | 32 | Popover | ported | `Popover` | 锚定玻璃表面、Esc/外部关闭。 |
-| 33 | Preferences | **blocked** | — | 源条目需要写 DOM 属性的 JS 控制器。替代：`<state persist>` + NSH appearance API。 |
+| 33 | Preferences | ported | `Preferences` | 真实设置面板，记录持久化在 NSH Storage；外观通过 `setColorScheme` 立即生效。源条目是写 DOM data-attribute 的 JS 控制器，NSH 无 DOM；面板暴露记录并提供实时预览。 |
 | 34 | Progress | ported | `Progress` | 确定/不确定、成功/警告/危险色调。 |
 | 35 | Radio | ported | `Radio`、`RadioGroup` | 组内方向键、禁用、选中/未选。 |
 | 36 | Rating | ported | `Rating` | 整星、只读、每颗星有名称。 |
@@ -196,15 +197,15 @@ solid-glass 材质配方（与 Keel 相同）：
 
 ```bash
 ./scripts/nsh-with-rustup.sh check          # 0 错误
-./scripts/nsh-with-rustup.sh test           # 4 个组件测试，4 通过
+./scripts/nsh-with-rustup.sh test           # 9 个组件测试，9 通过
 ./scripts/nsh-with-rustup.sh package --target web -o dist/web
 (cd "dist/web/Open Intelligent NSH" && python3 -m http.server 13691 --bind 127.0.0.1)
-node scripts/screenshots.mjs                # 23 张截图到 docs/screenshots/
+node scripts/screenshots.mjs                # 25 张截图到 docs/screenshots/
 ```
 
 每个 section 渲染默认态，以及该控件有意义的其他状态；不是每个条目都有五种状态（静态 Timeline 没有 loading，Color Picker 没有 empty）。状态矩阵在 `src/demo/sections-*.tsx`。
 
-我逐张看过截图并修了图里暴露的问题：对话框居中与背景、嵌套 trigger 点击、combobox 图标/清空位置、日历星期/月表头、radio 布局、blocked 文案溢出、卡片异常增高。
+我逐张看过截图并修了图里暴露的问题：对话框居中与背景、嵌套 trigger 点击、combobox 图标/清空位置、日历星期/月表头、radio 布局、裁剪视口/裁剪框、卡片异常增高。
 
 | 截图 | 证明什么 |
 |---|---|
@@ -218,7 +219,9 @@ node scripts/screenshots.mjs                # 23 张截图到 docs/screenshots/
 | `16-navigation.png` / `17-tree.png` | Tabs、Accordion、Collapsible、Pagination、NavigationMenu、选中的 Tree 行 |
 | `18-data.png` / `19-data-lower.png` | DataTable loading/empty、Canvas 图表、Stat、Timeline、Waterfall、CodeBlock、Progress |
 | `20-media.png` | Carousel、ColorPicker、Resizable、ScrollArea、图片占位 |
-| `21-blocked.png` | blocked 条目的确切原因与替代方案 |
+| `21-files.png` | 完整 Image Cropper（选择框、手柄、控制条），下方 File Input 与 Preferences |
+| `21b-cropper-result.png` | 经真实 OffscreenCanvas 像素裁剪后的结果与预览 |
+| `21c-preferences-grid.png` | Preferences 恢复为 Grid/Compact，实时预览同步重排 |
 | `22-narrow.png` | 900 px 窄屏，卡片纵向堆叠 |
 
 ## nshm 决策（Rust 组件）
@@ -235,11 +238,9 @@ node scripts/screenshots.mjs                # 23 张截图到 docs/screenshots/
 
 - [ ] 把 `src/ui` 做成带 semver 与 import map 的可版本化 TSX 库（或 `nsh` 可消费模块）。
 - [ ] 补浅色主题截图与真实换肤测试。
-- [ ] 为每个交互条目补 `nsh test`（键盘、禁用、开合）；当前覆盖渲染、按压状态、Dialog、Select。
-- [ ] 视觉回归：CI 对比 23 张截图。
+- [ ] 为每个交互条目补 `nsh test`（键盘、禁用、开合）；当前覆盖渲染、按压状态、Dialog、Select、文件选择/拖放/校验、裁剪几何与 Preferences 持久化。
+- [ ] 视觉回归：CI 对比 25 张截图。
 - [ ] 补齐部分子部件：Combobox create/select-all、Command pages、Menu submenu、Drawer detents、NavigationMenu viewport 指示器、Waterfall 可展开 span。
-- [ ] File Input：宿主 picker 适配 + 桌面拖放。
-- [ ] Image Cropper：纯 transform `CropFrame` + Rust 像素裁剪。
 - [ ] Keel 插件接入（见下）。
 
 ## Keel 插件接入 — 还剩什么
@@ -262,7 +263,7 @@ App.tsx                     演示入口
 src/ui/                     组件库
   tokens.ts styles.ts icons.tsx
   primitives.tsx selection.tsx overlays.tsx navigation.tsx
-  menus.tsx forms.tsx media.tsx data.tsx layout.tsx
+  menus.tsx forms.tsx files.tsx cropper.tsx preferences.tsx media.tsx data.tsx layout.tsx
 src/demo/                   目录壳 + 各 section
 docs/screenshots/           打包产物真实截图
 scripts/nsh-with-rustup.sh  固定工具链 shim

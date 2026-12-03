@@ -120,11 +120,20 @@ await shot("18-data");
 await wheel(760);
 await shot("19-data-lower");
 
-// 9. Media and blocked entries.
+// 9. Media, then files, the cropper and preferences.
 await section("Media & layout");
 await shot("20-media");
-await section("Blocked");
-await shot("21-blocked");
+await section("Files & preferences");
+await page.waitForTimeout(1400);
+await shot("21-files");
+await page.getByRole("button", { name: "Crop image", exact: true }).click();
+await page.waitForTimeout(1400);
+await shot("21b-cropper-result");
+await page.getByRole("button", { name: "Grid", exact: true }).first().click();
+await page.getByRole("button", { name: "Compact", exact: true }).first().click();
+await page.waitForTimeout(400);
+await wheel(620);
+await shot("21c-preferences-grid");
 
 // 10. Narrow viewport (responsive shell).
 await page.setViewportSize({ width: 900, height: 1000 });

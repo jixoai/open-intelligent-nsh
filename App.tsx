@@ -6,7 +6,8 @@ import { OverlaysSection, SelectionSection, MenusSection } from "./src/demo/sect
 import { DatesSection } from "./src/demo/sections-dates";
 import { NavigationSection } from "./src/demo/sections-navigation";
 import { DataSection } from "./src/demo/sections-data";
-import { MediaSection, BlockedSection } from "./src/demo/sections-media";
+import { MediaSection } from "./src/demo/sections-media";
+import { FilesSection } from "./src/demo/sections-files";
 
 const copy: Record<SectionId, { title: string; description: string }> = {
   foundations: {
@@ -45,9 +46,9 @@ const copy: Record<SectionId, { title: string; description: string }> = {
     title: "Media & layout",
     description: "Carousel, color picker, resizable panels, scroll area and images.",
   },
-  blocked: {
-    title: "Blocked entries",
-    description: "The exact platform limits and the NSH-native alternative for each.",
+  files: {
+    title: "Files & preferences",
+    description: "File intake, a pixel cropper and preferences that persist across launches.",
   },
 };
 
@@ -70,7 +71,7 @@ function App() {
       {section() === "navigation" ? <NavigationSection /> : null}
       {section() === "data" ? <DataSection /> : null}
       {section() === "media" ? <MediaSection /> : null}
-      {section() === "blocked" ? <BlockedSection /> : null}
+      {section() === "files" ? <FilesSection /> : null}
     </DemoShell>
   );
 }

@@ -4,7 +4,7 @@
 
 **The Open Intelligent UI component inventory, ported to [NSH](https://nsh.dev) as a native TSX component library in the solid-glass visual language.**
 
-NSH 0.8 · 55/55 source entries addressed · 52 ported · 3 blocked with alternatives · MIT
+NSH 0.8 · 55/55 source entries addressed · 55 ported · 0 blocked · MIT
 
 This repository is an NSH app **and** a component library:
 
@@ -86,8 +86,9 @@ Every component accepts `style`/`hoverStyle`/`activeStyle`/`focusStyle` override
 
 Status legend:
 
-- **ported** — the entry's core behavior and visual states are implemented; the scope column lists the parts that are intentionally delegated to `nsh/base` or simplified.
-- **blocked** — cannot be faithful with today's public NSH APIs; the exact limitation and an NSH-native alternative are recorded, and the demo shows the alternative.
+- **ported** — the entry's core behavior and visual states are implemented; the scope column lists the parts that are intentionally delegated to `nsh/base`, the platform or the host.
+
+All 55 entries are ported. Two platform handoffs stay explicit: a desktop drop may supply a path without bytes (`FileInput.onReadPath`), and pixel encoding needs an offscreen canvas (`cropImage` rejects with `ERR_FEATURE_UNAVAILABLE_ON_PLATFORM` where the host has none, while the cropper still reports the crop rectangle). Neither is a blocked entry.
 
 ### UI SDK 55 entries
 
@@ -110,9 +111,9 @@ Status legend:
 | 15 | Dialog | ported | `Dialog` | Centered modal, blurred backdrop, Escape/backdrop close. |
 | 16 | Drawer | ported | `Drawer` | Bottom/side sheet, grabber, footer; no detents. |
 | 17 | Field | ported | `Field`, `FieldLabel`, `FieldDescription`, `FieldError`, `FieldSet`, `FieldGroup` | Label/description/error/set/group. |
-| 18 | File Input | **blocked** | — | No cross-platform picker/drag-drop component in `nsh/base`. Alternative: host picker + the shipped glass file row. |
+| 18 | File Input | ported | `FileInput` | Native picker, drag/drop and clipboard paste; accept/size/count validation, removable glass file rows. Desktop paths resolve through `onReadPath`; the app owns upload/form submission. |
 | 19 | Hover Card | ported | `HoverCard` | Hover and keyboard preview; native placement. |
-| 20 | Image Cropper | **blocked** | — | No public image-decode/crop API; webview is excluded. Alternative: transform-only `CropFrame` + host/Rust crop. |
+| 20 | Image Cropper | ported | `ImageCropper`, `cropImage` | Box/frame modes, draggable selection + 8 handles, zoom/rotate/flip, keyboard. `cropImage` renders real pixels with OffscreenCanvas; a host without offscreen canvases still gets the crop rectangle. |
 | 21 | Input | ported | `Input`, `InputGroup`, `InputClear` | Sizes, clear group, invalid/disabled; native typing/IME. |
 | 22 | Label | ported | `Label` | Accessible naming for a control. |
 | 23 | Listbox | ported | `Listbox` | Always-visible single choice with selected row. |
@@ -125,7 +126,7 @@ Status legend:
 | 30 | Pagination | ported | `Pagination` | Ellipses, previous/next, disabled ends, current page. |
 | 31 | Password Input | ported | `PasswordInput` | Reveal toggle, invalid and disabled states. |
 | 32 | Popover | ported | `Popover` | Anchored glass surface, Escape/outside close. |
-| 33 | Preferences | **blocked** | — | The source entry needs a JavaScript controller that writes DOM attributes. Alternative: `<state persist>` + NSH appearance APIs. |
+| 33 | Preferences | ported | `Preferences` | Real settings panel persisted in NSH Storage; appearance applies through `setColorScheme`. The source's DOM data-attribute controller has no direct NSH analogue, so the panel exposes the record and a live preview. |
 | 34 | Progress | ported | `Progress` | Determinate, indeterminate, success/warning/danger tone. |
 | 35 | Radio | ported | `Radio`, `RadioGroup` | Group arrow keys, disabled, checked/unchecked. |
 | 36 | Rating | ported | `Rating` | Whole stars, readonly, each star a named control. |
@@ -196,15 +197,15 @@ All screenshots are real renders of the **packaged** web build, not mockups.
 
 ```bash
 ./scripts/nsh-with-rustup.sh check          # 0 errors
-./scripts/nsh-with-rustup.sh test           # 4 component tests, 4 passed
+./scripts/nsh-with-rustup.sh test           # 9 component tests, 9 passed
 ./scripts/nsh-with-rustup.sh package --target web -o dist/web
 (cd "dist/web/Open Intelligent NSH" && python3 -m http.server 13691 --bind 127.0.0.1)
-node scripts/screenshots.mjs                # 23 screenshots into docs/screenshots/
+node scripts/screenshots.mjs                # 25 screenshots into docs/screenshots/
 ```
 
 Each section renders the default plus the states that are meaningful for that control; not every entry exposes all five (a static Timeline has no loading state, a Color Picker has no empty state). The state matrix lives in `src/demo/sections-*.tsx`.
 
-I inspected the images one by one and fixed what they showed: dialog centering and backdrop, nested trigger presses, combobox icon/clear placement, calendar weekday/month headers, radio layout, blocked-entry text wrapping, and card growth.
+I inspected the images one by one and fixed what they showed: dialog centering and backdrop, nested trigger presses, combobox icon/clear placement, calendar weekday/month headers, radio layout, cropper viewport/crop framing, and card growth.
 
 | Screenshot | What it proves |
 |---|---|
@@ -218,7 +219,9 @@ I inspected the images one by one and fixed what they showed: dialog centering a
 | `16-navigation.png` / `17-tree.png` | Tabs, accordion, collapsible, pagination, navigation menu, selected tree row |
 | `18-data.png` / `19-data-lower.png` | DataTable loading/empty, Canvas charts, stats, timeline, waterfall, code, progress |
 | `20-media.png` | Carousel, color picker, resizable, scroll area, image placeholders |
-| `21-blocked.png` | Blocked entries with exact reasons and alternatives |
+| `21-files.png` | Full image cropper with selection, handles and controls; File Input and Preferences below |
+| `21b-cropper-result.png` | The cropper after a real OffscreenCanvas pixel crop, with the rendered preview |
+| `21c-preferences-grid.png` | Preferences restored to Grid/Compact with the live preview reflowed |
 | `22-narrow.png` | Responsive shell at 900 px; cards stack |
 
 ## nshm decision (Rust components)
@@ -235,11 +238,9 @@ Revisit when a real app shows a bottleneck: a waterfall with thousands of spans 
 
 - [ ] Package `src/ui` as a versioned TSX library (or an `nsh`-consumable module) with semver and an import map.
 - [ ] Add light-theme screenshots and a real appearance switch test.
-- [ ] Add `nsh test` coverage for every interactive entry (keyboard, disabled, open/close); the current suite covers rendering, press state, dialog and select.
-- [ ] Add visual regression: compare the 23 screenshots in CI.
+- [ ] Add `nsh test` coverage for every interactive entry (keyboard, disabled, open/close); the current suite covers rendering, press state, dialog, select, file pick/drop/validation, cropper geometry and preferences persistence.
+- [ ] Add visual regression: compare the 25 screenshots in CI.
 - [ ] Fill the partial parts: Combobox create/select-all, Command pages, Menu submenus, Drawer detents, NavigationMenu viewport indicator, Waterfall expandable spans.
-- [ ] File Input: host picker adapter + drag/drop on desktop targets.
-- [ ] Image Cropper: transform-only `CropFrame` + Rust pixel crop.
 - [ ] Keel plugin integration (see below).
 
 ## Keel plugin integration — what remains
@@ -262,7 +263,7 @@ App.tsx                     demo entry
 src/ui/                     library
   tokens.ts styles.ts icons.tsx
   primitives.tsx selection.tsx overlays.tsx navigation.tsx
-  menus.tsx forms.tsx media.tsx data.tsx layout.tsx
+  menus.tsx forms.tsx files.tsx cropper.tsx preferences.tsx media.tsx data.tsx layout.tsx
 src/demo/                   catalog shell + sections
 docs/screenshots/           real packaged-build screenshots
 scripts/nsh-with-rustup.sh  pinned toolchain shim
