@@ -88,7 +88,7 @@ Status legend:
 
 - **ported** — the entry's core behavior and visual states are implemented; the scope column lists the parts that are intentionally delegated to `nsh/base`, the platform or the host.
 
-All 55 entries are ported. Two platform handoffs stay explicit: a desktop drop may supply a path without bytes (`FileInput.onReadPath`), and pixel encoding needs an offscreen canvas (`cropImage` rejects with `ERR_FEATURE_UNAVAILABLE_ON_PLATFORM` where the host has none, while the cropper still reports the crop rectangle). Neither is a blocked entry.
+All 55 entries are ported. Two platform handoffs stay explicit: a desktop drop may supply a path without bytes (`FileInput.onReadPath`), and pixel encoding needs an offscreen canvas (`cropImage` rejects with `ERR_FEATURE_UNAVAILABLE_ON_PLATFORM` where the host has none, while the cropper still reports the crop rectangle). Neither is a blocked entry. Crop drags hold the responder for the whole gesture so a parent `Scroll` cannot take it; touch behavior should still be checked on a real device.
 
 ### UI SDK 55 entries
 
@@ -197,13 +197,13 @@ All screenshots are real renders of the **packaged** web build, not mockups.
 
 ```bash
 ./scripts/nsh-with-rustup.sh check          # 0 errors
-./scripts/nsh-with-rustup.sh test           # 9 component tests, 9 passed
+./scripts/nsh-with-rustup.sh test           # 15 component tests, 15 passed
 ./scripts/nsh-with-rustup.sh package --target web -o dist/web
 (cd "dist/web/Open Intelligent NSH" && python3 -m http.server 13691 --bind 127.0.0.1)
-node scripts/screenshots.mjs                # 25 screenshots into docs/screenshots/
+node scripts/screenshots.mjs                # 27 screenshots into docs/screenshots/
 ```
 
-Each section renders the default plus the states that are meaningful for that control; not every entry exposes all five (a static Timeline has no loading state, a Color Picker has no empty state). The state matrix lives in `src/demo/sections-*.tsx`.
+Each section renders the default plus the states that are meaningful for that control; not every entry exposes all five (a static Timeline has no loading state, a Color Picker has no empty state). The state matrix lives in `src/demo/sections-*.tsx`. The screenshot run also dispatches a real browser drop of a 4 KB file onto the 1 KB FileInput and fails if the rejection is missing.
 
 I inspected the images one by one and fixed what they showed: dialog centering and backdrop, nested trigger presses, combobox icon/clear placement, calendar weekday/month headers, radio layout, cropper viewport/crop framing, and card growth.
 
@@ -221,7 +221,9 @@ I inspected the images one by one and fixed what they showed: dialog centering a
 | `20-media.png` | Carousel, color picker, resizable, scroll area, image placeholders |
 | `21-files.png` | Full image cropper with selection, handles and controls; File Input and Preferences below |
 | `21b-cropper-result.png` | The cropper after a real OffscreenCanvas pixel crop, with the rendered preview |
+| `21d-cropper-rotate-flip.png` | Rotate 90° + flip horizontally: selection and pixel preview agree |
 | `21c-preferences-grid.png` | Preferences restored to Grid/Compact with the live preview reflowed |
+| `21e-web-drop-reject.png` | A real browser drop of a 4 KB file rejected by the 1 KB cap (the byte-size regression) |
 | `22-narrow.png` | Responsive shell at 900 px; cards stack |
 
 ## nshm decision (Rust components)
@@ -238,8 +240,8 @@ Revisit when a real app shows a bottleneck: a waterfall with thousands of spans 
 
 - [ ] Package `src/ui` as a versioned TSX library (or an `nsh`-consumable module) with semver and an import map.
 - [ ] Add light-theme screenshots and a real appearance switch test.
-- [ ] Add `nsh test` coverage for every interactive entry (keyboard, disabled, open/close); the current suite covers rendering, press state, dialog, select, file pick/drop/validation, cropper geometry and preferences persistence.
-- [ ] Add visual regression: compare the 25 screenshots in CI.
+- [ ] Add `nsh test` coverage for every interactive entry (keyboard, disabled, open/close); the current suite covers rendering, press state, dialog, select, file pick/drop/validation, handle placement, ratio retention, clipboard failure, cropper geometry and preferences persistence.
+- [ ] Add visual regression: compare the 27 screenshots in CI.
 - [ ] Fill the partial parts: Combobox create/select-all, Command pages, Menu submenus, Drawer detents, NavigationMenu viewport indicator, Waterfall expandable spans.
 - [ ] Keel plugin integration (see below).
 

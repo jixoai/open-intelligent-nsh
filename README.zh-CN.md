@@ -88,7 +88,7 @@ import { Button, Card, CardHeader, Input, Select, Tabs, Toast } from "./src/ui";
 
 - **ported** — 条目核心行为与视觉状态已实现；scope 列说明哪些子部件交给 `nsh/base`、平台或宿主。
 
-55 条全部已移植。只有两处明确的平台交接：桌面拖放可能只给路径不给字节（`FileInput.onReadPath`）；像素编码需要离屏画布（宿主没有时 `cropImage` 以 `ERR_FEATURE_UNAVAILABLE_ON_PLATFORM` 拒绝，但裁剪框仍然可用）。这两处都不是 blocked 条目。
+55 条全部已移植。只有两处明确的平台交接：桌面拖放可能只给路径不给字节（`FileInput.onReadPath`）；像素编码需要离屏画布（宿主没有时 `cropImage` 以 `ERR_FEATURE_UNAVAILABLE_ON_PLATFORM` 拒绝，但裁剪框仍然可用）。这两处都不是 blocked 条目。裁剪拖拽会保持 responder，父级 `Scroll` 无法中途抢走手势；触屏行为仍建议在真机上复核。
 
 ### UI SDK 55 条
 
@@ -197,13 +197,13 @@ solid-glass 材质配方（与 Keel 相同）：
 
 ```bash
 ./scripts/nsh-with-rustup.sh check          # 0 错误
-./scripts/nsh-with-rustup.sh test           # 9 个组件测试，9 通过
+./scripts/nsh-with-rustup.sh test           # 15 个组件测试，15 通过
 ./scripts/nsh-with-rustup.sh package --target web -o dist/web
 (cd "dist/web/Open Intelligent NSH" && python3 -m http.server 13691 --bind 127.0.0.1)
-node scripts/screenshots.mjs                # 25 张截图到 docs/screenshots/
+node scripts/screenshots.mjs                # 27 张截图到 docs/screenshots/
 ```
 
-每个 section 渲染默认态，以及该控件有意义的其他状态；不是每个条目都有五种状态（静态 Timeline 没有 loading，Color Picker 没有 empty）。状态矩阵在 `src/demo/sections-*.tsx`。
+每个 section 渲染默认态，以及该控件有意义的其他状态；不是每个条目都有五种状态（静态 Timeline 没有 loading，Color Picker 没有 empty）。状态矩阵在 `src/demo/sections-*.tsx`。截图脚本还会真实拖入一个 4 KB 文件到 1 KB 上限的 FileInput，若拒绝未出现则直接失败。
 
 我逐张看过截图并修了图里暴露的问题：对话框居中与背景、嵌套 trigger 点击、combobox 图标/清空位置、日历星期/月表头、radio 布局、裁剪视口/裁剪框、卡片异常增高。
 
@@ -221,7 +221,9 @@ node scripts/screenshots.mjs                # 25 张截图到 docs/screenshots/
 | `20-media.png` | Carousel、ColorPicker、Resizable、ScrollArea、图片占位 |
 | `21-files.png` | 完整 Image Cropper（选择框、手柄、控制条），下方 File Input 与 Preferences |
 | `21b-cropper-result.png` | 经真实 OffscreenCanvas 像素裁剪后的结果与预览 |
+| `21d-cropper-rotate-flip.png` | 旋转 90° + 水平翻转：选择框与像素预览方向一致 |
 | `21c-preferences-grid.png` | Preferences 恢复为 Grid/Compact，实时预览同步重排 |
+| `21e-web-drop-reject.png` | 真实浏览器拖入 4 KB 文件，被 1 KB 上限拒绝（字节大小回归） |
 | `22-narrow.png` | 900 px 窄屏，卡片纵向堆叠 |
 
 ## nshm 决策（Rust 组件）
@@ -238,8 +240,8 @@ node scripts/screenshots.mjs                # 25 张截图到 docs/screenshots/
 
 - [ ] 把 `src/ui` 做成带 semver 与 import map 的可版本化 TSX 库（或 `nsh` 可消费模块）。
 - [ ] 补浅色主题截图与真实换肤测试。
-- [ ] 为每个交互条目补 `nsh test`（键盘、禁用、开合）；当前覆盖渲染、按压状态、Dialog、Select、文件选择/拖放/校验、裁剪几何与 Preferences 持久化。
-- [ ] 视觉回归：CI 对比 25 张截图。
+- [ ] 为每个交互条目补 `nsh test`（键盘、禁用、开合）；当前覆盖渲染、按压状态、Dialog、Select、文件选择/拖放/校验、手柄位置、比例保持、剪贴板失败、裁剪几何与 Preferences 持久化。
+- [ ] 视觉回归：CI 对比 27 张截图。
 - [ ] 补齐部分子部件：Combobox create/select-all、Command pages、Menu submenu、Drawer detents、NavigationMenu viewport 指示器、Waterfall 可展开 span。
 - [ ] Keel 插件接入（见下）。
 

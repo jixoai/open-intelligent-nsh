@@ -7,6 +7,7 @@ import { Button, IconButton, Label } from "./primitives";
 import { Icon, type IconName } from "./icons";
 import { alpha, color, font, radius, space, typeScale, weight } from "./tokens";
 import { glassField, glassStateFill } from "./styles";
+import { droppedFileSize } from "./file-size";
 
 /** One row in a FileInput. `file` carries bytes when the platform read them;
  * desktop drops that only report a path keep `file` null and set `path`, so a
@@ -62,6 +63,7 @@ export interface FileInputProps {
   label?: string;
   description?: string;
   dropLabel?: string;
+  browseLabel?: string;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -223,16 +225,28 @@ export function FileInput(props: FileInputProps) {
         filters: props.pickFilters ?? null,
         maxSize: props.maxSize !== undefined ? Math.min(props.maxSize, 512 * 1024 * 1024) : null,
       });
-      acceptCandidates(
-        picked.map((entry) => ({
+      const accepted: FileInputFile[] = [];
+      const unread: FileInputRejection[] = [];
+      for (const entry of picked) {
+        if (entry.status === "tooLarge" || entry.file === null) {
+          unread.push({
+            name: entry.name,
+            size: entry.size,
+            type: entry.type || guessedType(entry.name),
+            reasons: ["too-large"],
+          });
+          continue;
+        }
+        accepted.push({
           id: `pick-${++nextFileId}`,
           name: entry.name,
           size: entry.size,
           type: entry.type || guessedType(entry.name),
           file: entry.file,
-        })),
-        "picker",
-      );
+        });
+      }
+      acceptCandidates(accepted, "picker");
+      if (unread.length > 0) rejections.update((list) => [...list, ...unread]);
     } catch (cause) {
       error.set(messageOf(cause));
     } finally {
@@ -246,6 +260,7 @@ export function FileInput(props: FileInputProps) {
     error.set(null);
     try {
       const candidates: FileInputFile[] = [];
+      const failed: FileInputRejection[] = [];
       const urls = await Clipboard.readFiles();
       for (const url of urls) {
         try {
@@ -261,8 +276,9 @@ export function FileInput(props: FileInputProps) {
             path: url,
           });
         } catch {
-          // Keep one unreadable entry as a visible rejection, not a hard error.
-          candidates.push({ id: `paste-${++nextFileId}`, name: nameFromUri(url), size: 0, type: guessedType(url), file: null, path: url });
+          // A clipboard entry whose bytes cannot be read is a rejection, not
+          // a valid zero-byte file.
+          failed.push({ name: nameFromUri(url), size: 0, type: guessedType(url), reasons: ["read-failed"] });
         }
       }
       if (candidates.length === 0) {
@@ -280,10 +296,11 @@ export function FileInput(props: FileInputProps) {
           });
         }
       }
-      if (candidates.length === 0) {
+      if (candidates.length === 0 && failed.length === 0) {
         error.set("The clipboard holds no files or images.");
       } else {
         acceptCandidates(candidates, "paste");
+        if (failed.length > 0) rejections.update((list) => [...list, ...failed]);
       }
     } catch (cause) {
       error.set(messageOf(cause));
@@ -313,18 +330,24 @@ export function FileInput(props: FileInputProps) {
     if (props.disabled) return;
     dragging.set(false);
     dragReject.set(false);
+    error.set(null);
     const candidates: FileInputFile[] = [];
     const unread: FileInputRejection[] = [];
     if (event.files.length > 0) {
       for (const dropped of event.files) {
         if (dropped.status === "tooLarge" || !dropped.file) {
-          unread.push({ name: dropped.name, size: dropped.size, type: dropped.type || guessedType(dropped.name), reasons: ["too-large"] });
+          unread.push({
+            name: dropped.name,
+            size: droppedFileSize(dropped),
+            type: dropped.type || guessedType(dropped.name),
+            reasons: ["too-large"],
+          });
           continue;
         }
         candidates.push({
           id: `drop-${++nextFileId}`,
           name: dropped.name,
-          size: dropped.size,
+          size: droppedFileSize(dropped),
           type: dropped.type || guessedType(dropped.name),
           file: dropped.file,
         });
@@ -408,7 +431,7 @@ export function FileInput(props: FileInputProps) {
           <Button
             size="sm"
             icon="folder-open"
-            label={busy() ? "Opening…" : "Browse files"}
+            label={busy() ? "Opening…" : props.browseLabel ?? "Browse files"}
             disabled={props.disabled || busy()}
             onPress={() => void browse()}
           />
