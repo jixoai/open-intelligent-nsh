@@ -7,7 +7,7 @@ import { glassCard, glassPanel } from "../ui/styles";
 
 export type SectionId =
   | "foundations" | "forms" | "selection" | "overlays" | "menus"
-  | "dates" | "navigation" | "data" | "media" | "blocked";
+  | "dates" | "navigation" | "data" | "media" | "files";
 
 export const sections: { id: SectionId; label: string; icon: IconName; count: string }[] = [
   { id: "foundations", label: "Foundations", icon: "sparkles", count: "18" },
@@ -19,7 +19,7 @@ export const sections: { id: SectionId; label: string; icon: IconName; count: st
   { id: "navigation", label: "Navigation", icon: "panel-left", count: "7" },
   { id: "data", label: "Data display", icon: "bar-chart", count: "8" },
   { id: "media", label: "Media & layout", icon: "image", count: "4" },
-  { id: "blocked", label: "Blocked", icon: "alert-circle", count: "3" },
+  { id: "files", label: "Files & preferences", icon: "folder", count: "3" },
 ];
 
 export function DemoShell(props: {

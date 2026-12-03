@@ -1,6 +1,5 @@
 // Media and layout: carousel, color picker, resizable panels, scroll area.
-// The blocked entries (File Input, Image Cropper) are documented in the README;
-// the NSH-native alternatives are host pickers and a transform-only crop frame.
+// File intake and image cropping live in files.tsx and cropper.tsx.
 import type { JSX, StyleProp, ViewStyle } from "nsh";
 import { signal, Scroll, Text, View } from "nsh";
 import {
@@ -327,27 +326,3 @@ export function ScrollArea(props: {
 }
 
 // ---------------------------------------------------------------------------
-// Placeholder for entries blocked on platform APIs (File Input, Image Cropper)
-
-export function BlockedEntry(props: { title: string; reason: string; alternative: string; icon?: JSX.Element }) {
-  return (
-    <View
-      style={{
-        flexDirection: "column",
-        gap: space.xs,
-        padding: space.lg,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: alpha(color.warning, 0.3),
-        backgroundColor: color.warningTint,
-      }}
-    >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
-        <Icon name="alert-circle" size={16} tint={color.warning} />
-        <Text style={{ fontSize: typeScale.sm, fontWeight: weight.semibold, color: color.foreground }}>{props.title}</Text>
-      </View>
-      <Text style={{ width: "100%", fontSize: typeScale.xs, color: color.mutedForeground, lineHeight: 16 }}>{props.reason}</Text>
-      <Text style={{ width: "100%", fontSize: typeScale.xs, color: color.foreground, lineHeight: 16 }}>NSH-native alternative: {props.alternative}</Text>
-    </View>
-  );
-}
