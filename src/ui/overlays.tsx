@@ -12,7 +12,7 @@ import {
 } from "nsh/base";
 import { Button, IconButton } from "./primitives";
 import { Icon, type IconName } from "./icons";
-import { alpha, color, radius, space, typeScale, weight } from "./tokens";
+import { alpha, color, density, radius, space, typeScale, weight } from "./tokens";
 import { glassPopover, glassState, popupSurface } from "./styles";
 
 // ---------------------------------------------------------------------------
@@ -82,7 +82,7 @@ export function Dialog(props: {
                 width: width(),
                 maxWidth: "92%",
                 flexDirection: "column",
-                gap: space.lg,
+                gap: space.xl,
                 padding: space["2xl"],
                 borderRadius: radius.xl,
                 ...glassPopover(),
@@ -179,7 +179,7 @@ export function AlertDialog(props: {
               width: 400,
               maxWidth: "92%",
               flexDirection: "column",
-              gap: space.lg,
+              gap: space.xl,
               padding: space["2xl"],
               borderRadius: radius.xl,
               ...glassPopover(),
@@ -273,7 +273,7 @@ export function Drawer(props: {
             ...glassPopover(),
             borderRadius: 16,
             padding: space["2xl"],
-            gap: space.lg,
+            gap: space.xl,
             flexDirection: "column",
             ...panelSize(),
           },
@@ -329,7 +329,7 @@ export function Popover(props: {
         {
           ...glassPopover(),
           borderRadius: radius.lg,
-          padding: space.lg,
+          padding: space.xl,
           minWidth: 220,
           maxWidth: 340,
           gap: space.md,
@@ -372,7 +372,7 @@ export function Tooltip(props: {
           style={{
             ...glassPopover(),
             borderRadius: radius.sm,
-            paddingHorizontal: space.sm,
+            paddingHorizontal: space.md,
             paddingVertical: space.xs,
             flexDirection: "row",
             alignItems: "center",
@@ -410,9 +410,9 @@ export function HoverCard(props: {
         {
           ...glassPopover(),
           borderRadius: radius.lg,
-          padding: space.lg,
+          padding: space.xl,
           width: 280,
-          gap: space.sm,
+          gap: space.md,
           flexDirection: "column",
         },
         props.style ?? null,
@@ -464,7 +464,8 @@ export function Toast(props: {
           ...glassPopover(),
           width: 340,
           borderRadius: radius.lg,
-          padding: space.lg,
+          paddingVertical: density.toastPaddingY,
+          paddingHorizontal: density.toastPaddingX,
           flexDirection: "row",
           gap: space.md,
           alignItems: "flex-start",

@@ -306,14 +306,14 @@ export function Command(props: {
       searchBarStyle={{
         flexDirection: "row",
         alignItems: "center",
-        paddingHorizontal: space.md,
+        paddingHorizontal: space.lg,
         borderBottomWidth: 1,
         borderBottomColor: color.border,
         gap: space.sm,
       }}
       searchPrefix={<Icon name="search" size={14} tint={color.mutedForeground} />}
       searchStyle={{
-        height: 36,
+        height: space["4xl"],
         fontSize: typeScale.base,
         color: color.foreground,
         placeholderColor: color.mutedForeground,
