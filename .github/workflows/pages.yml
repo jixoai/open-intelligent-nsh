@@ -1,0 +1,65 @@
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # nsh is not an npm dependency: package.json only scripts the CLI.
+      # Pin the exact CLI release (the same 0.9.0 used to verify this site)
+      # and cache its distribution plus the web runtime component.
+      - name: Cache nsh 0.9.0 and the web runtime
+        id: nsh-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.nsh/bin
+            ~/.nsh/runtime
+            ~/.nsh/components
+          key: nsh-0.9.0-web-${{ runner.os }}-${{ runner.arch }}
+
+      - name: Install nsh 0.9.0
+        if: steps.nsh-cache.outputs.cache-hit != 'true'
+        env:
+          NSH_VERSION: v0.9.0
+        run: curl -fsSL "https://github.com/longbridge/nsh/releases/download/v0.9.0/install.sh" | sh
+
+      - name: Add nsh to PATH
+        run: echo "$HOME/.nsh/bin" >> "$GITHUB_PATH"
+
+      - name: Install the web runtime
+        run: nsh component add web
+
+      - name: Build the site
+        run: npm run build:pages
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "dist/web/Open Intelligent NSH"
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
