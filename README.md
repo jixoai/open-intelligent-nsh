@@ -197,11 +197,23 @@ All screenshots are real renders of the **packaged** web build, not mockups.
 
 ```bash
 ./scripts/nsh-with-rustup.sh check          # 0 errors
-./scripts/nsh-with-rustup.sh test           # 17 component tests, 17 passed
+./scripts/nsh-with-rustup.sh test           # 33 component tests, 32 passed (1 known desktop-drop failure)
 ./scripts/nsh-with-rustup.sh package --target web -o dist/web
 (cd "dist/web/Open Intelligent NSH" && python3 -m http.server 13691 --bind 127.0.0.1)
 node scripts/screenshots.mjs                # 27 screenshots into docs/screenshots/
 ```
+
+`Spacing.test.tsx` locks the popup padding and gap values to the upstream
+Open Intelligent derivation through real layout (`app.layout`), so a revert of
+any one value fails the suite. `Evidence.test.tsx` captures the same seven
+popup states as `scripts/screenshots.mjs` at 2x for before/after comparison:
+
+```bash
+./scripts/nsh-with-rustup.sh test --target macos Evidence.test.tsx   # writes docs/screenshots/evidence/241-p1-popup-spacing/after
+```
+
+A headless run (`nsh test`) still runs those assertions; it only skips the PNG
+write, because a headless engine lays out but does not draw.
 
 Each section renders the default plus the states that are meaningful for that control; not every entry exposes all five (a static Timeline has no loading state, a Color Picker has no empty state). The state matrix lives in `src/demo/sections-*.tsx`. The screenshot run also dispatches a real browser drop of a 4 KB file onto the 1 KB FileInput and fails if the rejection is missing.
 

@@ -2,7 +2,7 @@
 // tokens only: rim light, inner edge, contact shadow, shade. Every value is
 // read inside a function so an appearance switch re-renders the finish.
 import type { StyleProp, ViewStyle } from "nsh";
-import { alpha, color, radius, space } from "./tokens";
+import { alpha, color, density, radius, space } from "./tokens";
 
 export type ControlSize = "sm" | "default" | "lg" | "field";
 
@@ -156,7 +156,7 @@ export const menuRow = (): ViewStyle => ({
   flexDirection: "row",
   alignItems: "center",
   gap: space.md,
-  height: controlHeight("default"),
-  paddingHorizontal: space.sm,
+  height: density.rowHeight,
+  paddingHorizontal: space.md,
   borderRadius: radius.sm,
 });

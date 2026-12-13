@@ -381,7 +381,7 @@ export function DatePicker(props: {
       popupStyle={{
         ...glassPopover(),
         borderRadius: radius.lg,
-        padding: space.md,
+        padding: space.lg,
       }}
       calendarStyle={{ backgroundColor: "transparent" }}
       itemStyle={{ fontSize: typeScale.sm, color: color.foreground, textAlign: "center" }}

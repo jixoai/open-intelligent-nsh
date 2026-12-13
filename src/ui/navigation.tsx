@@ -404,7 +404,7 @@ export function NavigationMenu(props: {
           popupStyle={{
             ...glassStateFill(),
             borderRadius: radius.lg,
-            padding: space.sm,
+            padding: space.xs,
             width: 300,
             gap: space.xxs,
             flexDirection: "column",

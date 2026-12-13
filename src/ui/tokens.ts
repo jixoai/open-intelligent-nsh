@@ -105,6 +105,17 @@ export const space = {
   "4xl": 40,
 } as const;
 
+/** Named off-ladder measures Open Intelligent uses for popup chrome, derived
+ * from the ladder so a ladder change carries them along. */
+export const density = {
+  /** Popup rows (menu, autocomplete, trigger menu, command). */
+  rowHeight: space["2xl"] + space.sm,
+  /** Toast block padding. */
+  toastPaddingY: space.md + space.xxs,
+  /** Toast inline padding. */
+  toastPaddingX: space.lg + space.xxs,
+} as const;
+
 export const radius = {
   none: 0,
   xs: 4,
